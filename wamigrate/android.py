@@ -5,6 +5,8 @@ import sqlite3
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from .osutil import sqlite_ro_uri
+
 # Android message_type values (modern schema)
 A_TEXT, A_IMAGE, A_AUDIO, A_VIDEO, A_VCARD, A_LOCATION = 0, 1, 2, 3, 4, 5
 A_SYSTEM, A_DOCUMENT, A_GIF, A_VCARD_MULTI, A_REVOKED = 7, 9, 13, 14, 15
@@ -109,7 +111,7 @@ def _b64(v):
 
 class AndroidStore:
     def __init__(self, msgstore_path: str):
-        self.db = sqlite3.connect(f"file:{msgstore_path}?immutable=1", uri=True)
+        self.db = sqlite3.connect(sqlite_ro_uri(msgstore_path), uri=True)
         self.db.row_factory = sqlite3.Row
         self.jids: dict[int, sqlite3.Row] = {}
         self.lid_to_pn: dict[str, str] = {}

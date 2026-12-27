@@ -1,0 +1,37 @@
+name: "🐞 Something went wrong"
+description: A step failed, or chats/media look wrong on the iPhone.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy first: never upload msgstore.db, iPhone backups, ChatStorage.sqlite, your 64-digit key,
+        or screenshots/logs that show phone numbers, names or messages.** Replace them with `XXX`.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Which step (e.g. "Step 9 · Back up the iPhone"), what you expected, and what you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error message / last lines of output
+      description: Remove numbers and names first.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: WhatsApp Business on Android and on iPhone, Android and iOS versions, computer OS, wamigrate version
+      placeholder: "Android WA Business 2.26.49, iOS WA Business 26.49.75, Android 16, iOS 27.3, macOS 27, wamigrate 0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Was the iPhone already restored?
+      options: ["No, it failed before the restore", "Yes, restored and something looks wrong"]
+    validations:
+      required: true

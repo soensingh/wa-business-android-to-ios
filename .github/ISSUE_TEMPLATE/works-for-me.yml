@@ -1,0 +1,53 @@
+name: "✅ It worked for me"
+description: Tell others which phones and versions worked. This is the most useful thing you can share.
+title: "Works: Android WA Business <version> → iOS WA Business <version>"
+labels: ["works-for-me"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Every report helps the next person decide.
+        **Please don't include phone numbers, names, chat contents, logs with numbers, or your 64-digit key.**
+  - type: input
+    id: android_wa
+    attributes:
+      label: WhatsApp Business version on Android
+      description: Android → WhatsApp Business → Settings → Help → App info
+      placeholder: "2.26.49"
+    validations:
+      required: true
+  - type: input
+    id: ios_wa
+    attributes:
+      label: WhatsApp Business version on iPhone
+      placeholder: "26.49.75"
+    validations:
+      required: true
+  - type: input
+    id: phones
+    attributes:
+      label: Android version, iOS version, and phone models
+      placeholder: "Android 16 (vivo), iOS 27.3 (iPhone 16 Pro)"
+  - type: input
+    id: computer
+    attributes:
+      label: Computer and wamigrate version
+      placeholder: "macOS 27, wamigrate 0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: size
+    attributes:
+      label: Roughly how much moved?
+      placeholder: "about 50,000 messages, 300 chats, 2 GB media"
+  - type: dropdown
+    id: restricted
+    attributes:
+      label: Did WhatsApp restrict your account afterwards?
+      options: ["No", "Yes, temporarily", "Don't know yet"]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything missing or wrong? Tips for others?

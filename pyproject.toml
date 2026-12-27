@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wamigrate"
+dynamic = ["version"]
+description = "Move WhatsApp Business chats from Android to iPhone, offline (unofficial)."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["wa-crypt-tools>=0.1.0,<0.2"]
+keywords = ["whatsapp", "whatsapp-business", "android", "iphone", "ios", "transfer", "migration", "backup"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: MacOS",
+    "Environment :: Console",
+    "Topic :: Communications :: Chat",
+    "Topic :: System :: Archiving :: Backup",
+]
+
+[project.urls]
+Homepage = "https://github.com/soensingh/wa-business-android-to-ios"
+Issues = "https://github.com/soensingh/wa-business-android-to-ios/issues"
+
+[project.scripts]
+wamigrate = "wamigrate.cli:main"
+
+[tool.setuptools]
+packages = ["wamigrate"]
+
+[tool.setuptools.dynamic]
+version = { attr = "wamigrate.__version__" }

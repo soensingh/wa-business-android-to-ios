@@ -1,0 +1,23 @@
+# never commit chats, keys or backups
+secrets/
+*.key
+key.txt
+*.crypt*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.plist
+android/
+ios-backup/
+rollback/
+run*/
+work/
+archive/
+Media/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

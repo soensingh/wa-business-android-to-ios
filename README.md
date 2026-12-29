@@ -24,15 +24,16 @@ notes, documents and calls go from the Android straight into WhatsApp Business o
 
 ## Download
 
-**Mac with Apple Silicon (M1 or newer):**
+**Mac with Apple Silicon (M1 or newer), macOS 15 or newer:**
 [**Download wamigrate for Mac**](https://github.com/soensingh/wa-business-android-to-ios/releases/latest/download/wamigrate-mac-apple-silicon.dmg)
 (free, about 20 MB)
 
 1. Open the downloaded file and drag **wamigrate** into **Applications**.
 2. Open it. The app isn't signed by Apple (that costs $99 a year), so macOS blocks it the first time:
-   - **macOS 15 or newer:** click **Done**, open **System Settings → Privacy & Security**, scroll down to
-     *"wamigrate" was blocked…* and click **Open Anyway**.
-   - **macOS 14 or older:** right-click the app, choose **Open**, then **Open** again.
+   - Click **Done**, open **System Settings → Privacy & Security**, scroll down to *"wamigrate" was blocked…*
+     and click **Open Anyway**. You only need to do this once.
+   - If it says the app *"is damaged"*, open Terminal and run `xattr -dr com.apple.quarantine /Applications/wamigrate.app`,
+     then open it again.
 3. Connect both phones with USB cables and follow the steps in the app. It takes about an hour, mostly waiting.
 
 If adb (Android's USB tool) isn't installed yet, the app downloads it once, directly from Google, about 16 MB.

@@ -134,6 +134,19 @@ def collect_sources(formulas: list, out: str):
     print(f"   sources: {out}")
 
 
+def min_macos(folder: str) -> str:
+    """Highest 'minos' among the bundled Mach-O files: Homebrew builds for the macOS it runs on, so the app can't
+    claim to support anything older than that."""
+    best = (12, 0)
+    for root, _, files in os.walk(folder):
+        for f in files:
+            p = os.path.join(root, f)
+            r = subprocess.run(["vtool", "-show-build", p], capture_output=True, text=True)
+            for m in re.finditer(r"minos (\d+)\.(\d+)", r.stdout):
+                best = max(best, (int(m.group(1)), int(m.group(2))))
+    return f"{best[0]}.{best[1]}"
+
+
 def make_icns(png: str, out: str):
     iconset = os.path.join(BUILD, "wamigrate.iconset")
     shutil.rmtree(iconset, ignore_errors=True)
@@ -178,8 +191,10 @@ def main():
     shutil.copytree(tools, os.path.join(app, "Contents", "Frameworks", "tools"), symlinks=True)
     shutil.copytree(lic, os.path.join(app, "Contents", "Resources", "licenses"))
     plist = os.path.join(app, "Contents", "Info.plist")
+    minos = min_macos(tools)
+    print(f"   needs macOS {minos} or newer")
     for key, val in (("CFBundleShortVersionString", ver), ("CFBundleVersion", ver),
-                     ("LSMinimumSystemVersion", "12.0"), ("NSHumanReadableCopyright",
+                     ("LSMinimumSystemVersion", minos), ("NSHumanReadableCopyright",
                       "MIT License. Unofficial; not affiliated with WhatsApp or Meta.")):
         subprocess.run(["plutil", "-replace", key, "-string", val, plist], check=True)
     sh("codesign", "--force", "--sign", "-", app)

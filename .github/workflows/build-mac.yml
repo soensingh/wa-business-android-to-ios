@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   mac:
-    runs-on: macos-14            # Apple Silicon
+    runs-on: macos-15            # Apple Silicon; the app then needs macOS 15+ (every Apple Silicon Mac can run it)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

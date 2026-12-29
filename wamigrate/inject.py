@@ -57,7 +57,8 @@ def inject(backup_dir: str, domain: str, chatstorage: str, placer, thumb_blobs, 
     # 1. thumbnails
     tdir = os.path.join(staging, "thumbs")
     t = time.time()
-    res = make_all(placer.thumbs, tdir, workers=os.cpu_count() or 8)
+    res = make_all(placer.thumbs, tdir, workers=os.cpu_count() or 8,
+                   progress=lambda d, n: log(f"thumbnails: {d:,}/{n:,}"))
     ok = sum(res.values())
     log(f"thumbnails: {ok}/{len(res)} generated in {time.time()-t:.0f}s")
     for rel, data in thumb_blobs:

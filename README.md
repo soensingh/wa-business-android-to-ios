@@ -10,8 +10,8 @@ notes, documents and calls go from the Android straight into WhatsApp Business o
 
 <p align="center"><img src="assets/how-it-works.svg" alt="Android → your computer → iPhone" width="820"></p>
 
-- **Guided:** one command (`wamigrate start`) walks you through every step and checks each one.
-- **Offline and open source:** nothing is uploaded anywhere. Your chats never leave your computer.
+- **Guided:** a free Mac app walks you through every step and checks each one. No terminal needed.
+- **Private and open source:** your chats never leave your computer. Nothing is uploaded anywhere.
 - **Stays a business account the whole time:** no detour through regular WhatsApp and back.
 
 > [!WARNING]
@@ -22,20 +22,41 @@ notes, documents and calls go from the Android straight into WhatsApp Business o
 > - At the end, your **whole iPhone** is restored from a backup. A new iPhone is the best case.
 > - Keep the Android untouched until you're happy with the result. It's your fallback.
 
-## Quick start (Mac)
+## Download
+
+**Mac with Apple Silicon (M1 or newer):**
+[**Download wamigrate for Mac**](https://github.com/soensingh/wa-business-android-to-ios/releases/latest/download/wamigrate-mac-apple-silicon.dmg)
+(free, about 20 MB)
+
+1. Open the downloaded file and drag **wamigrate** into **Applications**.
+2. Open it. The app isn't signed by Apple (that costs $99 a year), so macOS blocks it the first time:
+   - **macOS 15 or newer:** click **Done**, open **System Settings → Privacy & Security**, scroll down to
+     *"wamigrate" was blocked…* and click **Open Anyway**.
+   - **macOS 14 or older:** right-click the app, choose **Open**, then **Open** again.
+3. Connect both phones with USB cables and follow the steps in the app. It takes about an hour, mostly waiting.
+
+If adb (Android's USB tool) isn't installed yet, the app downloads it once, directly from Google, about 16 MB.
+That download is the only time the app goes online.
+
+**Windows:** coming soon. Until then, Windows, Linux and Intel Macs can use the
+[command-line version](#command-line-version) (Windows and Linux are experimental).
+
+<p align="center">
+  <img src="assets/app-welcome.png" alt="wamigrate app: welcome screen with the risks explained" width="49%">
+  <img src="assets/app-key.png" alt="wamigrate app: step 4, entering the 64-digit key" width="49%">
+</p>
+
+## Command-line version
+
+The same guided steps in a terminal:
 
 ```sh
 brew install libimobiledevice android-platform-tools ffmpeg pipx
 pipx install git+https://github.com/soensingh/wa-business-android-to-ios
-wamigrate start
+wamigrate start          # or: wamigrate app   (the app window)
 ```
 
-New to Homebrew? Install it first from [brew.sh](https://brew.sh). Then connect both phones with USB cables, turn
-on **USB debugging** on the Android, and follow the prompts. It takes about an hour, mostly waiting.
-
-**Windows and Linux** have experimental support (untested so far). See [Requirements](#requirements).
-
-## What it looks like
+New to Homebrew? Install it first from [brew.sh](https://brew.sh).
 
 ```text
 ── Step 4 of 12 · Unlock the backup with your 64-digit key ──────────────
@@ -52,7 +73,7 @@ on **USB debugging** on the Android, and follow the prompts. It takes about an h
 
 (Example; your numbers will differ.)
 
-The 12 steps: check your computer → connect the Android → make a fresh WhatsApp backup with a 64-digit key → unlock
+The 12 steps, in the app and in the terminal: check your computer → connect the Android → make a fresh WhatsApp backup with a 64-digit key → unlock
 it → copy media → put the Android in Airplane mode → connect the iPhone → register WhatsApp Business on the iPhone →
 back up the iPhone → convert (dry run first) → restore the iPhone → what to do afterwards. If you stop at any point,
 run `wamigrate start` again and it continues where it left off.
@@ -98,7 +119,7 @@ WhatsApp changes its databases often, so check the dry-run summary carefully. **
 
 ## Requirements
 
-- Python 3.10 or newer, plus these programs:
+- **The Mac app needs nothing else.** For the command-line version: Python 3.10 or newer, plus these programs:
 
   | | Install |
   |---|---|
@@ -201,7 +222,8 @@ registering on the iPhone signs the Android out.
 
 | File | What it does |
 |---|---|
-| `wamigrate/wizard.py` | the guided `wamigrate start` |
+| `wamigrate/wizard.py` | the 12 guided steps (shared by the app and the terminal) |
+| `wamigrate/ui.py`, `wamigrate/webui.py`, `wamigrate/web/` | terminal and app front ends |
 | `wamigrate/devices.py` | talks to the phones (adb, libimobiledevice) |
 | `wamigrate/decrypt.py` | unlocks the Android backup |
 | `wamigrate/android.py` | reads the Android database |
@@ -229,5 +251,6 @@ are next. See [CONTRIBUTING.md](CONTRIBUTING.md), including how the format mappi
 
 ## License
 
-[MIT](LICENSE). WhatsApp is a trademark of WhatsApp LLC. This project is not affiliated with WhatsApp LLC or Meta
+Source code: [MIT](LICENSE). The downloadable app bundles GPL software (wa-crypt-tools, libimobiledevice), so the app
+as distributed is under GPL-3.0; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). WhatsApp is a trademark of WhatsApp LLC. This project is not affiliated with WhatsApp LLC or Meta
 Platforms, Inc.

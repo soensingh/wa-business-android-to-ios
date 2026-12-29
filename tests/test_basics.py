@@ -161,3 +161,69 @@ def test_every_wizard_step_has_a_handler(tmp_path):
     w.done("android")
     w.redo_from("android")
     assert Wizard(str(tmp_path / "work"), "smb").st["done"] == ["tools"]
+
+
+# ---------- app (web UI) ----------
+def _wait_pending(ui):
+    import time
+    for _ in range(300):
+        if ui.pending:
+            return ui.pending
+        time.sleep(0.01)
+    raise AssertionError("no prompt appeared")
+
+
+def test_webui_question_and_answer():
+    import threading
+    from wamigrate.webui import WebUI
+    ui = WebUI()
+    out = {}
+    t = threading.Thread(target=lambda: out.setdefault("v", ui.confirm("Go?", yes="Go", no="No")))
+    t.start()
+    pid = _wait_pending(ui)
+    assert ui.events[-1]["type"] == "prompt" and ui.events[-1]["question"] == "Go?"
+    assert not ui.answer({"id": "wrong-id", "value": False})
+    assert ui.answer({"id": pid, "value": True})
+    t.join(2)
+    assert out["v"] is True
+    assert ui.events[-1] == {"type": "answered", "id": pid, "label": "Go", "i": len(ui.events) - 1}
+
+
+def test_webui_stop_raises_quit():
+    import threading
+    from wamigrate.ui import Quit
+    from wamigrate.webui import WebUI
+    ui = WebUI()
+    out = {}
+
+    def ask():
+        try:
+            ui.secret("key")
+        except Quit:
+            out["quit"] = True
+    t = threading.Thread(target=ask)
+    t.start()
+    _wait_pending(ui)
+    ui.answer({"stop": True})
+    t.join(2)
+    assert out.get("quit")
+
+
+def test_webui_server_requires_token(tmp_path):
+    import json
+    import threading
+    import urllib.error
+    import urllib.request
+    from wamigrate.webui import Session, make_server
+    server, token = make_server(Session(str(tmp_path / "work")), 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        with pytest.raises(urllib.error.HTTPError):
+            urllib.request.urlopen(base + "/api/poll?since=0&pver=-1", timeout=5)
+        req = urllib.request.Request(base + "/api/poll?since=0&pver=-1", headers={"X-Token": token})
+        data = json.load(urllib.request.urlopen(req, timeout=20))
+        assert data["status"] == "idle" and len(data["steps"]) == len(STEP_IDS)
+        assert b"app.js" in urllib.request.urlopen(base + "/", timeout=5).read()
+    finally:
+        server.shutdown()

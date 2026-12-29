@@ -25,6 +25,27 @@ python3 -m venv .venv && .venv/bin/pip install -e . pytest
 
 `WAMIGRATE_PORTABLE=1` makes a Mac use the Windows/Linux code paths (ffmpeg thumbnails, plain-copy snapshot).
 
+### The app
+
+`wamigrate app` opens the guided steps in a window (`pip install -e ".[app]"` for pywebview; without it, the
+browser is used). `wamigrate app --no-window` prints the local address instead. The steps live in
+`wamigrate/wizard.py` and talk only to the small interface in `wamigrate/ui.py`, so the terminal and the app always
+run the same logic; `wamigrate/webui.py` + `wamigrate/web/` are the app front end.
+
+To test without phones, put stand-in `adb` / `idevice*` scripts in a folder and set `WAMIGRATE_TOOLS_DIR` to it:
+that folder is searched first.
+
+### Building the Mac app
+
+```sh
+brew install libimobiledevice
+python -m pip install pyinstaller pywebview .
+python packaging/macos/build.py          # -> dist/wamigrate.app and dist/wamigrate-mac-apple-silicon.dmg
+```
+
+GitHub Actions builds the `.dmg` and attaches it to every published release (`.github/workflows/build-mac.yml`).
+Mind the licenses when bundling anything new: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## How the format mapping was found (and how to extend it)
 
 Neither database format is documented. Everything in `wamigrate/convert.py` was found like this:

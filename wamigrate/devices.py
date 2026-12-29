@@ -1,7 +1,9 @@
 """Talk to the phones: Android via adb, iPhone via libimobiledevice (idevice_id, ideviceinfo, idevicebackup2)."""
 import os
+import re
 import shutil
 import subprocess
+import threading
 import time
 
 from .osutil import IS_MAC, IS_WINDOWS
@@ -19,6 +21,7 @@ TOOLS = {
     "idevicebackup2": "iPhone: backup and restore",
     "ffmpeg": "makes video thumbnails" + ("" if IS_MAC else " and photo thumbnails"),
 }
+OPTIONAL = {"ffmpeg"} if IS_MAC else set()     # macOS falls back to QuickLook for video thumbnails
 
 
 def install_hint() -> str:
@@ -31,8 +34,41 @@ def install_hint() -> str:
     return "sudo apt install adb libimobiledevice-utils usbmuxd ffmpeg   (or your distro's equivalent)"
 
 
-def missing_tools() -> list:
-    return [t for t in TOOLS if shutil.which(t) is None]
+ADB_URL = "https://dl.google.com/android/repository/platform-tools-latest-{}.zip"
+
+
+def download_adb(progress=None) -> str:
+    """Download Google's platform-tools (adb) into the app's data folder. adb's license doesn't allow bundling it,
+    so the app fetches it straight from Google once. Returns the folder that holds adb."""
+    import sys
+    import urllib.request
+    import zipfile
+    from .osutil import data_dir, human
+    plat = "darwin" if IS_MAC else "windows" if IS_WINDOWS else "linux"
+    base = data_dir()
+    os.makedirs(base, exist_ok=True)
+    tmp = os.path.join(base, "platform-tools.zip.part")
+
+    def hook(blocks, bs, total):
+        if progress and total > 0:
+            progress(f"downloading adb from Google: {human(min(blocks * bs, total))} of {human(total)}")
+    urllib.request.urlretrieve(ADB_URL.format(plat), tmp, hook)
+    shutil.rmtree(os.path.join(base, "platform-tools"), ignore_errors=True)
+    with zipfile.ZipFile(tmp) as z:
+        z.extractall(base)
+    os.remove(tmp)
+    folder = os.path.join(base, "platform-tools")
+    if not IS_WINDOWS:
+        os.chmod(os.path.join(folder, "adb"), 0o755)
+    if folder not in os.environ.get("PATH", "").split(os.pathsep):
+        os.environ["PATH"] += os.pathsep + folder
+    if shutil.which("adb") is None:
+        raise RuntimeError("adb was downloaded but can't be run")
+    return folder
+
+
+def missing_tools(include_optional=False) -> list:
+    return [t for t in TOOLS if shutil.which(t) is None and (include_optional or t not in OPTIONAL)]
 
 
 def run(cmd, timeout=120, check=False) -> subprocess.CompletedProcess:
@@ -43,10 +79,35 @@ def run(cmd, timeout=120, check=False) -> subprocess.CompletedProcess:
     return r
 
 
-def stream(cmd) -> int:
-    """Run a long command, showing its output live."""
-    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL)
+def stream(cmd, on_line=None) -> int:
+    """Run a long command. Without on_line its output goes straight to the terminal; with on_line every output
+    line (progress bars split on carriage returns too) is passed to on_line."""
+    if on_line is None:
+        return subprocess.Popen(cmd, stdin=subprocess.DEVNULL).wait()
+    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    buf = b""
+    while True:
+        chunk = p.stdout.read1(4096) if hasattr(p.stdout, "read1") else p.stdout.read(4096)
+        if not chunk:
+            break
+        buf += chunk
+        parts = re.split(rb"[\r\n]", buf)
+        buf = parts.pop()
+        for line in parts:
+            text = line.decode("utf-8", "replace").strip()
+            if text:
+                on_line(text)
+    if buf.strip():
+        on_line(buf.decode("utf-8", "replace").strip())
     return p.wait()
+
+
+def watch_folder_size(folder: str, total: int, progress, stop: threading.Event):
+    """Report how much of `total` bytes has arrived in `folder`, every 2 seconds, until stop is set."""
+    from .osutil import human, tree_size
+    while not stop.wait(2):
+        done = tree_size(folder) if os.path.isdir(folder) else 0
+        progress(f"{human(done)} of {human(total)} ({min(100, int(done * 100 / max(total, 1)))}%)")
 
 
 # ---------------- Android ----------------
@@ -114,15 +175,24 @@ class Android:
                 files[rel[2:] if rel.startswith("./") else rel] = int(size)
         return files
 
-    def sync_media(self, dest: str, log=print) -> tuple:
-        """Copy the Media folder into dest/Media. First run: one bulk copy. Later runs: only new/changed files."""
+    def sync_media(self, dest: str, log=print, progress=None) -> tuple:
+        """Copy the Media folder into dest/Media. First run: one bulk copy. Later runs: only new/changed files.
+        progress(text) gets "x GB of y GB" updates during the bulk copy."""
         remote = f"{self.root}/Media"
         local = os.path.join(dest, "Media")
         listing = self.media_listing()
         if not os.path.isdir(local) or not any(os.scandir(local)):
-            log(f"   copying {len(listing):,} files in one go (this can take a while for many GB)...")
+            from .osutil import human
+            total = sum(listing.values())
+            log(f"   copying {len(listing):,} files ({human(total)}) in one go...")
             os.makedirs(dest, exist_ok=True)
-            self.adb("pull", remote, dest, timeout=24 * 3600, check=True)
+            stop = threading.Event()
+            if progress:
+                threading.Thread(target=watch_folder_size, args=(local, total, progress, stop), daemon=True).start()
+            try:
+                self.adb("pull", remote, dest, timeout=24 * 3600, check=True)
+            finally:
+                stop.set()
             return len(listing), len(listing)
         todo = []
         for rel, size in listing.items():
@@ -173,9 +243,9 @@ class IPhone:
         r = run(["idevicebackup2", "-u", self.udid, "encryption", "off", password], timeout=300)
         return r.returncode == 0, (r.stdout + r.stderr).strip()[-400:]
 
-    def backup(self, folder: str) -> int:
+    def backup(self, folder: str, on_line=None) -> int:
         os.makedirs(folder, exist_ok=True)
-        return stream(["idevicebackup2", "-u", self.udid, "backup", "--full", folder])
+        return stream(["idevicebackup2", "-u", self.udid, "backup", "--full", folder], on_line)
 
-    def restore(self, folder: str) -> int:
-        return stream(["idevicebackup2", "-u", self.udid, "restore", "--system", "--settings", folder])
+    def restore(self, folder: str, on_line=None) -> int:
+        return stream(["idevicebackup2", "-u", self.udid, "restore", "--system", "--settings", folder], on_line)

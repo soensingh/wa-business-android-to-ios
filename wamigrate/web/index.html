@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wamigrate</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span></span><span></span></div>
+      <div>
+        <div class="name">wamigrate <small id="version"></small></div>
+        <div class="tag">WhatsApp Business: Android → iPhone</div>
+      </div>
+    </div>
+    <ol id="steps" class="steps"></ol>
+    <div class="side-foot">
+      <div class="lock">🔒 Your chats stay on this computer.</div>
+      <div class="fine">Unofficial. Not affiliated with WhatsApp or Meta.</div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="head">
+      <div>
+        <div id="kicker" class="kicker">Welcome</div>
+        <h1 id="title">Move WhatsApp Business to your iPhone</h1>
+      </div>
+      <button id="pause" class="ghost hidden" type="button">Pause</button>
+    </header>
+    <div id="scroll" class="scroll">
+      <section id="content" class="content" aria-live="polite"></section>
+      <div id="progress" class="progress hidden"><span class="spinner"></span><span id="ptext"></span></div>
+    </div>
+    <footer id="actions" class="actions"></footer>
+    <div class="workline">Work folder: <span id="work"></span></div>
+  </main>
+</div>
+<div id="offline" class="offline hidden">Reconnecting…</div>
+<script src="/app.js"></script>
+</body>
+</html>

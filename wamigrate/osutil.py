@@ -20,6 +20,40 @@ def setup_console():
             pass
 
 
+def setup_tool_path():
+    """Make bundled tools (inside the app) and common install folders findable.
+
+    Order: $WAMIGRATE_TOOLS_DIR (for testing), tools bundled in the app, then the normal PATH, then Homebrew
+    (apps started from Finder don't get Homebrew's folder in their PATH)."""
+    first = []
+    if os.environ.get("WAMIGRATE_TOOLS_DIR"):
+        first.append(os.environ["WAMIGRATE_TOOLS_DIR"])
+    if getattr(sys, "frozen", False):
+        first.append(os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(sys.executable)), "tools"))
+    # adb downloaded by the app goes last, so an adb the person already has wins (two adb versions fight)
+    last = (["/opt/homebrew/bin", "/usr/local/bin"] if IS_MAC else []) + [os.path.join(data_dir(), "platform-tools")]
+    parts = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p]
+    os.environ["PATH"] = os.pathsep.join(first + [p for p in parts if p not in first] +
+                                         [p for p in last if p not in parts])
+
+
+def data_dir() -> str:
+    """Per-user folder for things the app downloads (not chats: those go in the work folder)."""
+    if IS_MAC:
+        return os.path.expanduser("~/Library/Application Support/wamigrate")
+    if IS_WINDOWS:
+        return os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "wamigrate")
+    return os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "wamigrate")
+
+
+def resource(*parts) -> str:
+    """Path to a file shipped inside the package (works from source and inside the frozen app)."""
+    base = getattr(sys, "_MEIPASS", None)
+    if base:
+        return os.path.join(base, "wamigrate", *parts)
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), *parts)
+
+
 def sqlite_ro_uri(path) -> str:
     """Read-only, no-locking SQLite URI that also works with Windows paths and spaces."""
     return Path(path).resolve().as_uri() + "?immutable=1"

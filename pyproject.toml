@@ -27,8 +27,14 @@ Issues = "https://github.com/soensingh/wa-business-android-to-ios/issues"
 [project.scripts]
 wamigrate = "wamigrate.cli:main"
 
+[project.optional-dependencies]
+app = ["pywebview>=5"]
+
 [tool.setuptools]
 packages = ["wamigrate"]
+
+[tool.setuptools.package-data]
+wamigrate = ["web/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "wamigrate.__version__" }

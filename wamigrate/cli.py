@@ -5,7 +5,7 @@ import shutil
 import sys
 
 from . import __version__
-from .osutil import setup_console
+from .osutil import setup_console, setup_tool_path
 
 APPS = {"business": "smb", "personal": "wa"}
 
@@ -15,14 +15,23 @@ def cmd_start(a):
     wizard(a.work, APPS[a.app], redo=a.redo)
 
 
+def cmd_app(a):
+    from .webui import serve
+    serve(a.work, port=a.port, window=not a.no_window)
+
+
 def cmd_check(a):
-    from .devices import TOOLS, Android, IPhone, install_hint
+    from .devices import OPTIONAL, TOOLS, Android, IPhone, install_hint
     ok = True
     print(f"wamigrate {__version__}, Python {sys.version.split()[0]}")
     for t, why in TOOLS.items():
         found = shutil.which(t)
+        if not found and t in OPTIONAL:
+            print(f"  – {t:<15} {why} (optional here: macOS QuickLook is used instead)")
+            continue
         ok &= bool(found)
-        print(f"  {'✓' if found else '✗'} {t:<15} {why}")
+        print(f"  {'✓' if found else '✗'} {t:<15} {why}" + ("  (the app can download it)" if t == "adb" and not found
+                                                          else ""))
     if not ok:
         print("\nInstall the missing tools:\n  " + install_hint())
         return 1
@@ -63,6 +72,7 @@ def cmd_convert(a):
 
 def main(argv=None):
     setup_console()
+    setup_tool_path()
     ap = argparse.ArgumentParser(
         prog="wamigrate",
         description="Move WhatsApp Business chats from Android to iPhone (unofficial, offline). "
@@ -77,6 +87,13 @@ def main(argv=None):
                    help="which WhatsApp to move (default: business; personal is untested)")
     p.add_argument("--redo", metavar="STEP", help="redo from this step, e.g. --redo iphone_backup")
     p.set_defaults(func=cmd_start)
+
+    p = sub.add_parser("app", help="the same guided move in an app window")
+    p.add_argument("--work", default=os.path.join("~", "wamigrate"),
+                   help="folder for backups and temporary files (default: ~/wamigrate)")
+    p.add_argument("--port", type=int, default=0, help=argparse.SUPPRESS)
+    p.add_argument("--no-window", action="store_true", help="don't open a window; print the address instead")
+    p.set_defaults(func=cmd_app)
 
     p = sub.add_parser("check", help="check installed tools and connected phones")
     p.set_defaults(func=cmd_check)
